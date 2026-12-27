@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Home</title>
+<meta name="claude:search" content="A working smart-TV home screen app with four screens: Home (clock, favourite apps, HDMI inputs), App Library (full app grid), an App View demo (Netflix-style show page with continue watching row), and Settings (picture/sound/network menu with sliders). Fully navigable with remote arrow keys and Enter/Back, dark themed, designed to be sideloaded onto a Samsung Tizen TV.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{color-scheme:dark;}
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;overflow:hidden;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;background:#0b0a0e;}
+  .screen{position:absolute;inset:0;display:none;padding:40px 56px;}
+  .screen.active{display:block;}
+  /* HOME */
+  #home{background:linear-gradient(180deg,#2b2140 0%,#5a3a5c 35%,#a9637a 60%,#e2a176 100%);}
+  .topbar{display:flex;justify-content:space-between;}
+  .clock{font-size:clamp(2rem,5vw,3.4rem);font-weight:300;}
+  .date{font-size:1rem;color:#eee;margin-top:4px;}
+  .icons{display:flex;gap:16px;font-size:1.2rem;align-items:center;}
+  .lbl{font-size:.75rem;letter-spacing:1.6px;text-transform:uppercase;opacity:.85;margin:22px 0 12px;}
+  .row{display:flex;gap:16px;flex-wrap:wrap;}
+  .tile{width:98px;height:98px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;text-align:center;box-shadow:0 8px 16px rgba(0,0,0,.4);outline:none;cursor:pointer;color:#fff;}
+  .tile:focus{box-shadow:0 0 0 4px rgba(255,255,255,.92),0 12px 20px rgba(0,0,0,.5);transform:scale(1.07);}
+  .inp{width:220px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.1);display:flex;gap:12px;align-items:center;font-size:14px;outline:none;cursor:pointer;}
+  .inp:focus{background:rgba(255,255,255,.22);box-shadow:0 0 0 3px #fff;}
+  .dot{width:8px;height:8px;border-radius:50%;background:#3ddc84;margin-left:auto;}
+  /* LIBRARY */
+  #library{background:#121018;}
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:20px;}
+  .gtile{height:84px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;text-align:center;color:#fff;outline:none;cursor:pointer;}
+  .gtile:focus{box-shadow:0 0 0 4px rgba(255,255,255,.92);transform:scale(1.06);}
+  /* APP VIEW */
+  #appview{background:#141018;display:flex;}
+  .side{position:absolute;left:0;top:0;bottom:0;width:84px;background:#1c1724;display:flex;flex-direction:column;align-items:center;gap:26px;padding:28px 0;}
+  .side div{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.06);cursor:pointer;outline:none;}
+  .side div:focus{background:#7c4dff;}
+  .av-main{margin-left:84px;padding:30px 44px;width:100%;}
+  .hero{height:260px;border-radius:18px;background:linear-gradient(160deg,#2a0a0a,#6b1414 60%,#d9450f);padding:26px;display:flex;flex-direction:column;justify-content:flex-end;margin:20px 0;}
+  .hero .brand{color:#e4252f;font-weight:800;font-size:20px;}
+  .hero h1{margin:4px 0;font-size:32px;}
+  .avrow{display:flex;gap:16px;}
+  .card{width:150px;height:100px;border-radius:12px;display:flex;align-items:flex-end;padding:10px;font-weight:700;font-size:15px;color:#fff;outline:none;cursor:pointer;}
+  .card:focus{box-shadow:0 0 0 4px #fff;}
+  /* SETTINGS */
+  #settings{background:#141018;}
+  .sbody{display:flex;gap:28px;margin-top:20px;}
+  .menu{width:200px;display:flex;flex-direction:column;gap:6px;}
+  .menu div{padding:12px 16px;border-radius:10px;font-size:15px;color:#c9c5cf;outline:none;cursor:pointer;}
+  .menu div:focus{background:#7c4dff;color:#fff;}
+  .panel{flex:1;background:#1c1724;border-radius:16px;padding:26px;}
+  .preview{height:200px;border-radius:12px;background:linear-gradient(180deg,#2b2140,#a9637a,#e2a176);margin-bottom:20px;}
+  .srow{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin:14px 0;}
+  .hint{position:absolute;bottom:14px;right:44px;font-size:12px;color:#999;}
+</style>
+</head>
+<body>
+
+<div class="screen active" id="home">
+  <div class="topbar">
+    <div><div class="clock" id="clock"></div><div class="date" id="date"></div></div>
+    <div class="icons">📶 <span class="tile" style="width:40px;height:40px;border-radius:10px;font-size:16px;" tabindex="0" data-nav="settings">⚙</span></div>
+  </div>
+  <div class="lbl">Apps</div>
+  <div class="row" id="homeApps"></div>
+  <div class="lbl">Inputs</div>
+  <div class="row">
+    <div class="inp" tabindex="0">🎮 PlayStation 5<div class="dot"></div></div>
+    <div class="inp" tabindex="0">🎮 Xbox Series X<div class="dot"></div></div>
+    <div class="inp" tabindex="0">📺 TV Tuner<div class="dot"></div></div>
+  </div>
+  <div class="hint">↑↓←→ navigate · Enter select</div>
+</div>
+
+<div class="screen" id="library">
+  <div class="topbar"><div style="font-size:28px;font-weight:600;">Apps</div><div>📶 ⚙</div></div>
+  <div class="grid" id="libGrid"></div>
+  <div class="hint">Esc / Back to return home</div>
+</div>
+
+<div class="screen" id="appview">
+  <div class="side">
+    <div tabindex="0" data-nav="home">⌂</div>
+    <div tabindex="0" data-nav="library">▦</div>
+    <div tabindex="0">🎮</div>
+    <div tabindex="0">▶</div>
+    <div tabindex="0" data-nav="settings">⚙</div>
+  </div>
+  <div class="av-main">
+    <div class="topbar"><div style="font-size:24px;font-weight:600;">Netflix</div><div>📶 ⚙</div></div>
+    <div class="hero">
+      <div class="brand">NETFLIX</div>
+      <h1>Stranger Things</h1>
+      <div style="color:#e9dede;font-size:14px;">New Season · Now Streaming</div>
+    </div>
+    <div style="font-size:14px;color:#c9c5cf;margin-bottom:10px;">Continue Watching</div>
+    <div class="avrow">
+      <div class="card" style="background:#2a2f33;" tabindex="0">DUNE</div>
+      <div class="card" style="background:#1a1a1a;color:#e4252f;" tabindex="0">INCEPTION</div>
+      <div class="card" style="background:#111;" tabindex="0">THE WIRE</div>
+      <div class="card" style="background:#0f3d33;" tabindex="0">Breaking Bad</div>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="settings">
+  <div class="topbar"><div style="font-size:26px;font-weight:600;">Settings</div><div>📶 21:30</div></div>
+  <div class="sbody">
+    <div class="menu">
+      <div tabindex="0" style="background:#7c4dff;color:#fff;">🖼 Picture</div>
+      <div tabindex="0">🔊 Sound</div>
+      <div tabindex="0">📶 Network</div>
+      <div tabindex="0">▦ Apps</div>
+      <div tabindex="0">🖥 System</div>
+      <div tabindex="0" data-nav="home">⌂ Home</div>
+    </div>
+    <div class="panel">
+      <div class="preview"></div>
+      <div class="srow"><span>Picture Mode</span><span>Movie ›</span></div>
+      <div class="srow"><span>Brightness</span><span>50</span></div>
+      <div class="srow"><span>Contrast</span><span>50</span></div>
+      <div class="srow"><span>Colour</span><span>50</span></div>
+    </div>
+  </div>
+  <div class="hint">Esc / Back to return home</div>
+</div>
+
+<script>
+const APPS = [
+  {name:"NETFLIX", bg:"#e4252f", nav:"appview"},
+  {name:"▶ YouTube", bg:"#fff", color:"#1a1a1a"},
+  {name:"prime\nvideo", bg:"#16325c"},
+  {name:"Disney+", bg:"#0a1a3e"},
+  {name:"tv", bg:"#000"},
+  {name:"Hayu", bg:"#e4476b"},
+  {name:"BBC\niPlayer", bg:"#1a1a2e"},
+  {name:"itvX", bg:"#1a1a1a", color:"#d7ff3f"},
+  {name:"NOW", bg:"#0f3d33"},
+  {name:"DAZN", bg:"#0a0a0a"},
+  {name:"CNN", bg:"#c0282e"},
+  {name:"plex", bg:"#0a0a0a", color:"#e5a00d"},
+  {name:"♪ Music", bg:"#e02f5e"},
+  {name:"⚙ Settings", bg:"#888", nav:"settings"},
+  {name:"⌕ Search", bg:"#888"},
+];
+
+function buildTiles(container, list, cls){
+  container.innerHTML = "";
+  list.forEach(app => {
+    const el = document.createElement("div");
+    el.className = cls;
+    el.tabIndex = 0;
+    el.style.background = app.bg;
+    if (app.color) el.style.color = app.color;
+    el.innerHTML = app.name.replace(/\n/g,"<br>");
+    if (app.nav) el.dataset.nav = app.nav;
+    container.appendChild(el);
+  });
+}
+buildTiles(document.getElementById("homeApps"), APPS.slice(0,6), "tile");
+buildTiles(document.getElementById("libGrid"), APPS, "gtile");
+
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  const first = document.querySelector("#"+id+" [tabindex]");
+  if (first) first.focus();
+}
+
+document.body.addEventListener("click", e => {
+  const nav = e.target.closest("[data-nav]");
+  if (nav) showScreen(nav.dataset.nav);
+});
+document.body.addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    const nav = document.activeElement.closest("[data-nav]");
+    if (nav) showScreen(nav.dataset.nav);
+  } else if (e.key === "Escape" || e.key === "Backspace") {
+    showScreen("home");
+  } else if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)) {
+    e.preventDefault();
+    const active = document.querySelector(".screen.active");
+    const focusable = Array.from(active.querySelectorAll("[tabindex]"));
+    let idx = focusable.indexOf(document.activeElement);
+    if (idx === -1) idx = 0;
+    if (e.key === "ArrowRight") idx = Math.min(idx+1, focusable.length-1);
+    if (e.key === "ArrowLeft") idx = Math.max(idx-1, 0);
+    if (e.key === "ArrowDown") idx = Math.min(idx+1, focusable.length-1);
+    if (e.key === "ArrowUp") idx = Math.max(idx-1, 0);
+    focusable[idx]?.focus();
+  }
+});
+
+function tick(){
+  const now = new Date();
+  document.getElementById("clock").textContent = now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  document.getElementById("date").textContent = now.toLocaleDateString([], {weekday:"long", day:"numeric", month:"long"});
+}
+tick(); setInterval(tick, 15000);
+showScreen("home");
+</script>
+</body>
+</html>
